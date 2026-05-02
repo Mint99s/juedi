@@ -117,26 +117,118 @@ class AssetGenerator:
     def generate_player_images(self):
         player_size = TILE_SIZE - 4
         
-        image = pygame.Surface((player_size, player_size), pygame.SRCALPHA)
+        body_color = (50, 150, 200)
+        body_dark = (30, 100, 150)
+        skin_color = (255, 220, 180)
+        skin_dark = (220, 180, 140)
+        hat_color = (200, 150, 100)
+        hat_dark = (150, 100, 60)
+        pants_color = (80, 80, 150)
+        pants_dark = (60, 60, 120)
         
-        pygame.draw.rect(image, (50, 150, 200), (4, 10, 20, 14))
+        for anim_frame in ['idle', 'walk_1', 'walk_2', 'jump', 'hurt']:
+            image = pygame.Surface((player_size, player_size), pygame.SRCALPHA)
+            
+            leg_offset_1 = 0
+            leg_offset_2 = 0
+            body_offset_y = 0
+            arm_offset = 0
+            
+            if anim_frame == 'walk_1':
+                leg_offset_1 = -2
+                leg_offset_2 = 2
+                body_offset_y = -1
+            elif anim_frame == 'walk_2':
+                leg_offset_1 = 2
+                leg_offset_2 = -2
+                body_offset_y = -1
+            elif anim_frame == 'jump':
+                body_offset_y = -3
+                leg_offset_1 = -1
+                leg_offset_2 = -1
+            elif anim_frame == 'hurt':
+                body_offset_y = 0
+                
+            pygame.draw.rect(image, pants_color, (6 + leg_offset_1, 24, 6, 6))
+            pygame.draw.rect(image, pants_dark, (6 + leg_offset_1, 24, 6, 2))
+            pygame.draw.rect(image, pants_color, (16 + leg_offset_2, 24, 6, 6))
+            pygame.draw.rect(image, pants_dark, (16 + leg_offset_2, 24, 6, 2))
+            
+            pygame.draw.rect(image, body_color, (4, 10 + body_offset_y, 20, 14))
+            pygame.draw.rect(image, body_dark, (4, 10 + body_offset_y, 20, 2))
+            pygame.draw.line(image, body_dark, (14, 12 + body_offset_y), (14, 22 + body_offset_y), 1)
+            
+            pygame.draw.ellipse(image, skin_color, (7, 2 + body_offset_y, 14, 12))
+            pygame.draw.ellipse(image, skin_dark, (7, 12 + body_offset_y, 14, 2))
+            
+            eye_x_1 = 10
+            eye_x_2 = 18
+            if anim_frame == 'hurt':
+                pygame.draw.line(image, BLACK, (eye_x_1 - 2, 5 + body_offset_y), (eye_x_1 + 2, 9 + body_offset_y), 2)
+                pygame.draw.line(image, BLACK, (eye_x_1 + 2, 5 + body_offset_y), (eye_x_1 - 2, 9 + body_offset_y), 2)
+                pygame.draw.line(image, BLACK, (eye_x_2 - 2, 5 + body_offset_y), (eye_x_2 + 2, 9 + body_offset_y), 2)
+                pygame.draw.line(image, BLACK, (eye_x_2 + 2, 5 + body_offset_y), (eye_x_2 - 2, 9 + body_offset_y), 2)
+            else:
+                pygame.draw.circle(image, (50, 50, 80), (eye_x_1, 7 + body_offset_y), 2)
+                pygame.draw.circle(image, (255, 255, 255), (eye_x_1 - 1, 6 + body_offset_y), 1)
+                pygame.draw.circle(image, (50, 50, 80), (eye_x_2, 7 + body_offset_y), 2)
+                pygame.draw.circle(image, (255, 255, 255), (eye_x_2 - 1, 6 + body_offset_y), 1)
+                
+            pygame.draw.ellipse(image, hat_color, (5, 0 + body_offset_y, 18, 6))
+            pygame.draw.ellipse(image, hat_dark, (5, 4 + body_offset_y, 18, 2))
+            pygame.draw.rect(image, hat_color, (7, -2 + body_offset_y, 14, 4))
+            
+            if anim_frame == 'hurt':
+                hurt_overlay = pygame.Surface((player_size, player_size), pygame.SRCALPHA)
+                hurt_overlay.fill((255, 0, 0, 80))
+                image.blit(hurt_overlay, (0, 0))
+                
+            self.images[f'player_{anim_frame}'] = image
+            
+        pickaxe_colors = [
+            {'name': 'wood', 'handle': (150, 100, 50), 'head': (139, 69, 19)},
+            {'name': 'stone', 'handle': (150, 100, 50), 'head': (128, 128, 128)},
+            {'name': 'iron', 'handle': (150, 100, 50), 'head': (192, 192, 192)},
+            {'name': 'gold', 'handle': (150, 100, 50), 'head': (255, 215, 0)},
+            {'name': 'diamond', 'handle': (150, 100, 50), 'head': (0, 255, 255)}
+        ]
         
-        pygame.draw.ellipse(image, (255, 220, 180), (7, 2, 14, 12))
-        
-        pygame.draw.circle(image, BLACK, (11, 7), 2)
-        pygame.draw.circle(image, BLACK, (17, 7), 2)
-        
-        pygame.draw.ellipse(image, (200, 150, 100), (5, 0, 18, 6))
-        
-        pygame.draw.rect(image, (80, 80, 150), (6, 24, 6, 6))
-        pygame.draw.rect(image, (80, 80, 150), (16, 24, 6, 6))
-        
-        self.images['player'] = image
-        
-        image_mining = image.copy()
-        pygame.draw.rect(image_mining, (150, 100, 50), (24, 8, 8, 4))
-        pygame.draw.rect(image_mining, (100, 100, 100), (28, 4, 4, 8))
-        self.images['player_mining'] = image_mining
+        for i, pickaxe in enumerate(pickaxe_colors):
+            for anim_frame in ['idle', 'swing_1', 'swing_2']:
+                base_image = self.images.get(f'player_idle', image).copy()
+                pickaxe_surface = pygame.Surface((player_size + 10, player_size), pygame.SRCALPHA)
+                
+                handle_color = pickaxe['handle']
+                head_color = pickaxe['head']
+                
+                angle = 0
+                offset_x = 24
+                offset_y = 8
+                
+                if anim_frame == 'swing_1':
+                    angle = 30
+                    offset_y = 4
+                elif anim_frame == 'swing_2':
+                    angle = -20
+                    offset_y = 12
+                    
+                temp_surface = pygame.Surface((40, 20), pygame.SRCALPHA)
+                
+                pygame.draw.rect(temp_surface, handle_color, (0, 6, 20, 4))
+                pygame.draw.rect(temp_surface, head_color, (16, 2, 12, 12))
+                pygame.draw.rect(temp_surface, (min(255, head_color[0] + 40), min(255, head_color[1] + 40), min(255, head_color[2] + 40)), (18, 4, 8, 3))
+                
+                if angle != 0:
+                    temp_surface = pygame.transform.rotate(temp_surface, angle)
+                
+                pickaxe_surface.blit(temp_surface, (offset_x, offset_y))
+                
+                base_image.blit(pickaxe_surface, (-5, 0))
+                
+                self.images[f'player_{pickaxe["name"]}_mining_{anim_frame}'] = base_image
+                
+        self.images['player'] = self.images['player_idle']
+        self.images['player_mining'] = self.images.get('player_wood_mining_idle', self.images['player_idle'])
         
     def generate_monster_images(self):
         for monster_id, properties in MONSTER_TYPES.items():
@@ -185,65 +277,200 @@ class AssetGenerator:
         
         for i in range(3):
             if i == 0:
-                bg_color = (100, 100, 100)
-                border_color = (70, 70, 70)
+                top_color = (120, 120, 130)
+                bottom_color = (80, 80, 90)
+                border_color = (150, 150, 160)
             elif i == 1:
-                bg_color = (120, 120, 120)
-                border_color = (90, 90, 90)
+                top_color = (140, 140, 150)
+                bottom_color = (100, 100, 110)
+                border_color = (170, 170, 180)
             else:
-                bg_color = (80, 80, 80)
-                border_color = (50, 50, 50)
+                top_color = (60, 120, 60)
+                bottom_color = (40, 80, 40)
+                border_color = (100, 180, 100)
                 
             image = pygame.Surface((button_width, button_height), pygame.SRCALPHA)
-            pygame.draw.rect(image, bg_color, (0, 0, button_width, button_height), border_radius=5)
-            pygame.draw.rect(image, border_color, (0, 0, button_width, button_height), 3, border_radius=5)
+            
+            for y in range(button_height):
+                ratio = y / button_height
+                r = int(top_color[0] * (1 - ratio) + bottom_color[0] * ratio)
+                g = int(top_color[1] * (1 - ratio) + bottom_color[1] * ratio)
+                b = int(top_color[2] * (1 - ratio) + bottom_color[2] * ratio)
+                pygame.draw.line(image, (r, g, b), (5, y), (button_width - 5, y))
+                
+            pygame.draw.rect(image, border_color, (0, 0, button_width, button_height), 2, border_radius=8)
+            
+            highlight = pygame.Surface((button_width - 10, 5), pygame.SRCALPHA)
+            highlight.fill((255, 255, 255, 50))
+            image.blit(highlight, (5, 5))
+            
             self.images[f'button_{i}'] = image
             
         panel_width = 300
         panel_height = 400
         image = pygame.Surface((panel_width, panel_height), pygame.SRCALPHA)
-        pygame.draw.rect(image, (50, 50, 60), (0, 0, panel_width, panel_height), border_radius=10)
-        pygame.draw.rect(image, (80, 80, 90), (0, 0, panel_width, panel_height), 3, border_radius=10)
+        
+        for y in range(panel_height):
+            ratio = y / panel_height
+            r = int(60 * (1 - ratio) + 40 * ratio)
+            g = int(65 * (1 - ratio) + 45 * ratio)
+            b = int(80 * (1 - ratio) + 60 * ratio)
+            pygame.draw.line(image, (r, g, b), (0, y), (panel_width, y))
+            
+        pygame.draw.rect(image, (100, 100, 120), (0, 0, panel_width, panel_height), 3, border_radius=12)
+        
+        for i in range(4):
+            pygame.draw.line(image, (150, 150, 170), (10 + i * 10, 10), (10 + i * 10, 25), 2)
+            pygame.draw.line(image, (150, 150, 170), (panel_width - 10 - i * 10, 10), (panel_width - 10 - i * 10, 25), 2)
+            
         self.images['panel'] = image
         
-        slot_size = 40
-        image = pygame.Surface((slot_size, slot_size), pygame.SRCALPHA)
-        pygame.draw.rect(image, (60, 60, 70), (0, 0, slot_size, slot_size), border_radius=5)
-        pygame.draw.rect(image, (90, 90, 100), (0, 0, slot_size, slot_size), 2, border_radius=5)
-        self.images['inventory_slot'] = image
-        
-        bar_width = 200
-        bar_height = 20
+        for slot_type in ['normal', 'highlight', 'selected']:
+            slot_size = 50
+            image = pygame.Surface((slot_size, slot_size), pygame.SRCALPHA)
+            
+            if slot_type == 'normal':
+                for y in range(slot_size):
+                    ratio = y / slot_size
+                    r = int(70 * (1 - ratio) + 50 * ratio)
+                    g = int(70 * (1 - ratio) + 50 * ratio)
+                    b = int(80 * (1 - ratio) + 60 * ratio)
+                    pygame.draw.line(image, (r, g, b), (2, y), (slot_size - 2, y))
+                border_color = (100, 100, 120)
+            elif slot_type == 'highlight':
+                for y in range(slot_size):
+                    ratio = y / slot_size
+                    r = int(90 * (1 - ratio) + 70 * ratio)
+                    g = int(90 * (1 - ratio) + 70 * ratio)
+                    b = int(120 * (1 - ratio) + 100 * ratio)
+                    pygame.draw.line(image, (r, g, b), (2, y), (slot_size - 2, y))
+                border_color = (150, 150, 200)
+            else:
+                for y in range(slot_size):
+                    ratio = y / slot_size
+                    r = int(100 * (1 - ratio) + 80 * ratio)
+                    g = int(150 * (1 - ratio) + 120 * ratio)
+                    b = int(100 * (1 - ratio) + 80 * ratio)
+                    pygame.draw.line(image, (r, g, b), (2, y), (slot_size - 2, y))
+                border_color = (200, 220, 100)
+                
+            pygame.draw.rect(image, border_color, (0, 0, slot_size, slot_size), 2, border_radius=8)
+            
+            highlight = pygame.Surface((slot_size - 10, 4), pygame.SRCALPHA)
+            highlight.fill((255, 255, 255, 40))
+            image.blit(highlight, (5, 5))
+            
+            self.images[f'inventory_slot_{slot_type}'] = image
+            
+        bar_width = 220
+        bar_height = 24
         
         image = pygame.Surface((bar_width, bar_height), pygame.SRCALPHA)
-        pygame.draw.rect(image, (80, 80, 80), (0, 0, bar_width, bar_height), border_radius=5)
-        pygame.draw.rect(image, (50, 50, 50), (0, 0, bar_width, bar_height), 2, border_radius=5)
+        
+        for y in range(bar_height):
+            ratio = y / bar_height
+            r = int(60 * (1 - ratio) + 40 * ratio)
+            g = int(60 * (1 - ratio) + 40 * ratio)
+            b = int(70 * (1 - ratio) + 50 * ratio)
+            pygame.draw.line(image, (r, g, b), (1, y), (bar_width - 1, y))
+            
+        pygame.draw.rect(image, (80, 80, 100), (0, 0, bar_width, bar_height), 2, border_radius=10)
+        
         self.images['bar_background'] = image
         
-        image = pygame.Surface((bar_width, bar_height), pygame.SRCALPHA)
-        pygame.draw.rect(image, GREEN, (0, 0, bar_width, bar_height), border_radius=5)
-        self.images['health_bar'] = image
+        for bar_type, colors in [
+            ('health', {'top': (100, 200, 100), 'bottom': (50, 150, 50), 'glow': (150, 255, 150)}),
+            ('stamina', {'top': (255, 220, 100), 'bottom': (200, 170, 50), 'glow': (255, 255, 150)}),
+            ('fuel', {'top': (255, 180, 100), 'bottom': (200, 130, 50), 'glow': (255, 220, 150)})
+        ]:
+            image = pygame.Surface((bar_width - 8, bar_height - 8), pygame.SRCALPHA)
+            
+            for y in range(bar_height - 8):
+                ratio = y / (bar_height - 8)
+                r = int(colors['top'][0] * (1 - ratio) + colors['bottom'][0] * ratio)
+                g = int(colors['top'][1] * (1 - ratio) + colors['bottom'][1] * ratio)
+                b = int(colors['top'][2] * (1 - ratio) + colors['bottom'][2] * ratio)
+                pygame.draw.line(image, (r, g, b), (0, y), (bar_width - 8, y))
+                
+            highlight = pygame.Surface((bar_width - 12, 4), pygame.SRCALPHA)
+            highlight.fill((colors['glow'][0], colors['glow'][1], colors['glow'][2], 100))
+            image.blit(highlight, (2, 2))
+            
+            self.images[f'bar_{bar_type}'] = image
+            
+        icon_size = 24
         
-        image = pygame.Surface((bar_width, bar_height), pygame.SRCALPHA)
-        pygame.draw.rect(image, YELLOW, (0, 0, bar_width, bar_height), border_radius=5)
-        self.images['stamina_bar'] = image
+        heart_icon = pygame.Surface((icon_size, icon_size), pygame.SRCALPHA)
+        pygame.draw.polygon(heart_icon, (200, 50, 50), [
+            (12, 8), (8, 4), (4, 8), (4, 12), (12, 20), (20, 12), (20, 8), (16, 4)
+        ])
+        pygame.draw.polygon(heart_icon, (255, 100, 100), [
+            (12, 8), (9, 5), (6, 8), (6, 11), (12, 17), (18, 11), (18, 8), (15, 5)
+        ])
+        self.images['icon_heart'] = heart_icon
         
-        image = pygame.Surface((bar_width, bar_height), pygame.SRCALPHA)
-        pygame.draw.rect(image, ORANGE, (0, 0, bar_width, bar_height), border_radius=5)
-        self.images['fuel_bar'] = image
+        stamina_icon = pygame.Surface((icon_size, icon_size), pygame.SRCALPHA)
+        pygame.draw.ellipse(stamina_icon, (220, 200, 50), (4, 4, 16, 16))
+        pygame.draw.ellipse(stamina_icon, (255, 255, 100), (6, 6, 12, 12))
+        pygame.draw.ellipse(stamina_icon, (255, 255, 200), (8, 8, 8, 4))
+        self.images['icon_stamina'] = stamina_icon
+        
+        fuel_icon = pygame.Surface((icon_size, icon_size), pygame.SRCALPHA)
+        pygame.draw.rect(fuel_icon, (150, 100, 50), (8, 6, 8, 16))
+        pygame.draw.rect(fuel_icon, (255, 150, 50), (10, 8, 4, 12))
+        pygame.draw.ellipse(fuel_icon, (255, 200, 100), (6, 2, 12, 8))
+        self.images['icon_fuel'] = fuel_icon
+        
+        gold_icon = pygame.Surface((icon_size, icon_size), pygame.SRCALPHA)
+        pygame.draw.ellipse(gold_icon, (200, 170, 0), (4, 4, 16, 16))
+        pygame.draw.ellipse(gold_icon, (255, 220, 50), (6, 6, 12, 12))
+        pygame.draw.ellipse(gold_icon, (255, 255, 150), (8, 8, 6, 4))
+        pygame.draw.rect(gold_icon, (255, 220, 50), (10, 6, 4, 12))
+        self.images['icon_gold'] = gold_icon
         
     def generate_fonts(self):
         pygame.font.init()
-        try:
-            self.fonts['small'] = pygame.font.Font(None, 16)
-            self.fonts['medium'] = pygame.font.Font(None, 24)
-            self.fonts['large'] = pygame.font.Font(None, 36)
-            self.fonts['title'] = pygame.font.Font(None, 48)
-        except:
-            self.fonts['small'] = pygame.font.SysFont('arial', 16)
-            self.fonts['medium'] = pygame.font.SysFont('arial', 24)
-            self.fonts['large'] = pygame.font.SysFont('arial', 36)
-            self.fonts['title'] = pygame.font.SysFont('arial', 48)
+        
+        chinese_fonts = [
+            'microsoftyahei',
+            'msyh',
+            'simhei',
+            'simsun',
+            'notosanscjksc',
+            'notosanssc',
+            'arialunicodems',
+            'pmingliu',
+            'mingliu',
+            'kaiu'
+        ]
+        
+        font_sizes = {
+            'small': 16,
+            'medium': 20,
+            'large': 28,
+            'title': 42
+        }
+        
+        for size_name, size in font_sizes.items():
+            font_loaded = False
+            
+            for font_name in chinese_fonts:
+                try:
+                    self.fonts[size_name] = pygame.font.SysFont(font_name, size, bold=False)
+                    test_render = self.fonts[size_name].render("测试中文", True, (255, 255, 255))
+                    font_loaded = True
+                    break
+                except:
+                    continue
+                    
+            if not font_loaded:
+                try:
+                    self.fonts[size_name] = pygame.font.Font(None, size)
+                except:
+                    self.fonts[size_name] = pygame.font.SysFont('arial', size)
+                    
+        if 'title' not in self.fonts:
+            self.fonts['title'] = self.fonts.get('large', pygame.font.SysFont('arial', 36))
             
     def render_text(self, text, size='medium', color=WHITE):
         if size not in self.fonts:

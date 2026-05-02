@@ -47,6 +47,15 @@ class Player:
         self.facing_right = True
         self.assets = get_assets()
         
+        self.animation_state = 'idle'
+        self.animation_timer = 0
+        self.animation_frame = 0
+        self.is_moving = False
+        self.is_hurt = False
+        self.hurt_timer = 0
+        
+        self.pickaxe_names = ['wood', 'stone', 'iron', 'gold', 'diamond']
+        
     def update(self, world, dt):
         self.current_stamina = min(self.current_stamina + self.stamina_regen_rate * dt, self.max_stamina)
         
@@ -57,6 +66,31 @@ class Player:
         if self.depth > self.max_depth:
             self.max_depth = self.depth
             self.score = self.max_depth * 10
+            
+        self.animation_timer += dt
+        
+        if self.is_hurt:
+            self.hurt_timer -= dt
+            if self.hurt_timer <= 0:
+                self.is_hurt = False
+                
+        if self.is_hurt:
+            self.animation_state = 'hurt'
+        elif self.is_mining:
+            self.animation_state = 'mining'
+            if self.animation_timer > 0.1:
+                self.animation_timer = 0
+                self.animation_frame = (self.animation_frame + 1) % 3
+        elif self.is_moving:
+            self.animation_state = 'walking'
+            if self.animation_timer > 0.15:
+                self.animation_timer = 0
+                self.animation_frame = (self.animation_frame + 1) % 2
+        else:
+            self.animation_state = 'idle'
+            self.animation_frame = 0
+            
+        self.is_moving = False
             
     def move(self, dx, dy, world):
         new_x = self.x + dx
@@ -81,6 +115,7 @@ class Player:
             elif dx < 0:
                 self.facing_right = False
                 
+            self.is_moving = True
             return True
             
         elif target_block == BLOCK_TYPES['LAVA']:
@@ -191,6 +226,10 @@ class Player:
         self.health -= amount
         if self.health < 0:
             self.health = 0
+            
+        self.is_hurt = True
+        self.hurt_timer = 0.5
+        
         return self.health <= 0
         
     def sell_items(self):
@@ -259,9 +298,29 @@ class Player:
         screen_x = self.pixel_x - camera_x
         screen_y = self.pixel_y - camera_y
         
-        if self.is_mining:
-            player_image = self.assets.get_image('player_mining')
+        player_image = None
+        
+        if self.is_hurt:
+            player_image = self.assets.get_image('player_hurt')
+        elif self.is_mining:
+            pickaxe_name = self.pickaxe_names[min(self.pickaxe_level - 1, len(self.pickaxe_names) - 1)]
+            mining_frames = ['idle', 'swing_1', 'swing_2']
+            frame_name = mining_frames[self.animation_frame % 3]
+            player_image = self.assets.get_image(f'player_{pickaxe_name}_mining_{frame_name}')
+            
+            if not player_image:
+                player_image = self.assets.get_image('player_mining')
+        elif self.is_moving:
+            walk_frames = ['walk_1', 'walk_2']
+            frame_name = walk_frames[self.animation_frame % 2]
+            player_image = self.assets.get_image(f'player_{frame_name}')
+            
+            if not player_image:
+                player_image = self.assets.get_image('player_idle')
         else:
+            player_image = self.assets.get_image('player_idle')
+            
+        if not player_image:
             player_image = self.assets.get_image('player')
             
         if player_image:

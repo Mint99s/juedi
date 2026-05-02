@@ -18,9 +18,9 @@ class UIManager:
         self.selected_slot = 0
         
     def render_hud(self, surface, player):
-        self.render_health_bar(surface, 20, 20, player.health, player.max_health)
-        self.render_stamina_bar(surface, 20, 50, player.current_stamina, player.max_stamina)
-        self.render_fuel_bar(surface, 20, 80, player.fuel, player.max_fuel)
+        self.render_health_bar(surface, 25, 25, player.health, player.max_health)
+        self.render_stamina_bar(surface, 25, 60, player.current_stamina, player.max_stamina)
+        self.render_fuel_bar(surface, 25, 95, player.fuel, player.max_fuel)
         
         self.render_stats(surface, player)
         
@@ -29,94 +29,104 @@ class UIManager:
             
         self.render_hints(surface)
         
-    def render_health_bar(self, surface, x, y, current, max_val):
-        bar_width = 200
-        bar_height = 20
+    def render_bar_with_icon(self, surface, x, y, current, max_val, bar_type, icon_name):
+        bar_width = 220
+        bar_height = 24
         
         ratio = current / max_val if max_val > 0 else 0
         
         bg_image = self.assets.get_image('bar_background')
         if bg_image:
-            surface.blit(bg_image, (x, y))
+            surface.blit(bg_image, (x + 28, y))
         else:
-            pygame.draw.rect(surface, (80, 80, 80), (x, y, bar_width, bar_height), border_radius=5)
+            pygame.draw.rect(surface, (60, 60, 70), (x + 28, y, bar_width, bar_height), border_radius=10)
+            pygame.draw.rect(surface, (80, 80, 100), (x + 28, y, bar_width, bar_height), 2, border_radius=10)
             
-        fill_width = int(bar_width * ratio)
-        if fill_width > 0:
-            color = RED if ratio < 0.3 else GREEN
-            pygame.draw.rect(surface, color, (x + 2, y + 2, fill_width - 4, bar_height - 4), border_radius=3)
+        bar_fill_image = self.assets.get_image(f'bar_{bar_type}')
+        if bar_fill_image:
+            fill_width = int((bar_width - 8) * ratio)
+            if fill_width > 0:
+                cropped_fill = pygame.Surface((fill_width, bar_height - 8), pygame.SRCALPHA)
+                cropped_fill.blit(bar_fill_image, (0, 0))
+                surface.blit(cropped_fill, (x + 32, y + 4))
+        else:
+            fill_width = int((bar_width - 4) * ratio)
+            if fill_width > 0:
+                if bar_type == 'health':
+                    color = RED if ratio < 0.3 else GREEN
+                elif bar_type == 'stamina':
+                    color = YELLOW
+                else:
+                    color = ORANGE
+                pygame.draw.rect(surface, color, (x + 30, y + 2, fill_width, bar_height - 4), border_radius=8)
+                
+        icon = self.assets.get_image(icon_name)
+        if icon:
+            surface.blit(icon, (x, y))
             
-        pygame.draw.rect(surface, (50, 50, 50), (x, y, bar_width, bar_height), 2, border_radius=5)
+        text = self.assets.render_text(f"{int(current)}/{max_val}", 'small', WHITE)
+        text_rect = text.get_rect(midleft=(x + 35, y + bar_height // 2))
+        surface.blit(text, text_rect)
         
-        text = self.assets.render_text(f"生命: {int(current)}/{max_val}", 'small', WHITE)
-        surface.blit(text, (x + 5, y + 2))
+    def render_health_bar(self, surface, x, y, current, max_val):
+        self.render_bar_with_icon(surface, x, y, current, max_val, 'health', 'icon_heart')
         
     def render_stamina_bar(self, surface, x, y, current, max_val):
-        bar_width = 200
-        bar_height = 20
-        
-        ratio = current / max_val if max_val > 0 else 0
-        
-        bg_image = self.assets.get_image('bar_background')
-        if bg_image:
-            surface.blit(bg_image, (x, y))
-        else:
-            pygame.draw.rect(surface, (80, 80, 80), (x, y, bar_width, bar_height), border_radius=5)
-            
-        fill_width = int(bar_width * ratio)
-        if fill_width > 0:
-            pygame.draw.rect(surface, YELLOW, (x + 2, y + 2, fill_width - 4, bar_height - 4), border_radius=3)
-            
-        pygame.draw.rect(surface, (50, 50, 50), (x, y, bar_width, bar_height), 2, border_radius=5)
-        
-        text = self.assets.render_text(f"体力: {int(current)}/{max_val}", 'small', WHITE)
-        surface.blit(text, (x + 5, y + 2))
+        self.render_bar_with_icon(surface, x, y, current, max_val, 'stamina', 'icon_stamina')
         
     def render_fuel_bar(self, surface, x, y, current, max_val):
-        bar_width = 200
-        bar_height = 20
-        
-        ratio = current / max_val if max_val > 0 else 0
-        
-        bg_image = self.assets.get_image('bar_background')
-        if bg_image:
-            surface.blit(bg_image, (x, y))
-        else:
-            pygame.draw.rect(surface, (80, 80, 80), (x, y, bar_width, bar_height), border_radius=5)
-            
-        fill_width = int(bar_width * ratio)
-        if fill_width > 0:
-            pygame.draw.rect(surface, ORANGE, (x + 2, y + 2, fill_width - 4, bar_height - 4), border_radius=3)
-            
-        pygame.draw.rect(surface, (50, 50, 50), (x, y, bar_width, bar_height), 2, border_radius=5)
-        
-        text = self.assets.render_text(f"燃料: {int(current)}/{max_val}", 'small', WHITE)
-        surface.blit(text, (x + 5, y + 2))
+        self.render_bar_with_icon(surface, x, y, current, max_val, 'fuel', 'icon_fuel')
         
     def render_stats(self, surface, player):
-        stats_x = SCREEN_WIDTH - 220
+        stats_x = SCREEN_WIDTH - 230
         stats_y = 20
         
-        background = pygame.Surface((200, 150), pygame.SRCALPHA)
-        background.fill((50, 50, 60, 200))
+        panel_width = 210
+        panel_height = 160
+        
+        background = pygame.Surface((panel_width, panel_height), pygame.SRCALPHA)
+        for y_pixel in range(panel_height):
+            ratio = y_pixel / panel_height
+            r = int(60 * (1 - ratio) + 40 * ratio)
+            g = int(65 * (1 - ratio) + 45 * ratio)
+            b = int(80 * (1 - ratio) + 60 * ratio)
+            pygame.draw.line(background, (r, g, b, 230), (0, y_pixel), (panel_width, y_pixel))
+            
         surface.blit(background, (stats_x, stats_y))
-        pygame.draw.rect(surface, (80, 80, 90), (stats_x, stats_y, 200, 150), 2, border_radius=5)
         
-        money_text = self.assets.render_text(f"金币: {player.money}", 'medium', GOLD)
-        surface.blit(money_text, (stats_x + 10, stats_y + 10))
+        pygame.draw.rect(surface, (100, 100, 120), (stats_x, stats_y, panel_width, panel_height), 2, border_radius=10)
         
-        depth_text = self.assets.render_text(f"当前深度: {player.depth}m", 'medium', WHITE)
-        surface.blit(depth_text, (stats_x + 10, stats_y + 40))
+        for i in range(3):
+            pygame.draw.line(surface, (150, 150, 170), (stats_x + 10 + i * 10, stats_y + 10), (stats_x + 10 + i * 10, stats_y + 25), 2)
+            pygame.draw.line(surface, (150, 150, 170), (stats_x + panel_width - 10 - i * 10, stats_y + 10), (stats_x + panel_width - 10 - i * 10, stats_y + 25), 2)
+            
+        gold_icon = self.assets.get_image('icon_gold')
+        if gold_icon:
+            surface.blit(gold_icon, (stats_x + 10, stats_y + 25))
+            
+        money_text = self.assets.render_text(f"{player.money}", 'medium', GOLD)
+        surface.blit(money_text, (stats_x + 40, stats_y + 26))
         
-        max_depth_text = self.assets.render_text(f"最深记录: {player.max_depth}m", 'medium', WHITE)
-        surface.blit(max_depth_text, (stats_x + 10, stats_y + 70))
+        depth_label = self.assets.render_text("当前深度:", 'small', WHITE)
+        surface.blit(depth_label, (stats_x + 10, stats_y + 55))
+        depth_value = self.assets.render_text(f"{player.depth}m", 'medium', (150, 220, 255))
+        surface.blit(depth_value, (stats_x + 100, stats_y + 52))
         
-        score_text = self.assets.render_text(f"分数: {player.score}", 'medium', YELLOW)
-        surface.blit(score_text, (stats_x + 10, stats_y + 100))
+        max_depth_label = self.assets.render_text("最深记录:", 'small', WHITE)
+        surface.blit(max_depth_label, (stats_x + 10, stats_y + 80))
+        max_depth_value = self.assets.render_text(f"{player.max_depth}m", 'medium', (255, 200, 100))
+        surface.blit(max_depth_value, (stats_x + 100, stats_y + 77))
+        
+        score_label = self.assets.render_text("分数:", 'small', WHITE)
+        surface.blit(score_label, (stats_x + 10, stats_y + 105))
+        score_value = self.assets.render_text(f"{player.score}", 'medium', YELLOW)
+        surface.blit(score_value, (stats_x + 100, stats_y + 102))
         
         inventory_count = sum(player.inventory.values())
-        inventory_text = self.assets.render_text(f"背包: {inventory_count}/{player.max_inventory_size}", 'medium', WHITE)
-        surface.blit(inventory_text, (stats_x + 10, stats_y + 130))
+        inventory_label = self.assets.render_text("背包:", 'small', WHITE)
+        surface.blit(inventory_label, (stats_x + 10, stats_y + 130))
+        inventory_value = self.assets.render_text(f"{inventory_count}/{player.max_inventory_size}", 'medium', WHITE)
+        surface.blit(inventory_value, (stats_x + 100, stats_y + 127))
         
     def render_mining_progress(self, surface, player):
         progress_x = SCREEN_WIDTH // 2 - 100
